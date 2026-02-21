@@ -1,0 +1,129 @@
+-- KOMA HUB v40 - UNDETECTED "GHOST" EDITION
+local LP = game.Players.LocalPlayer
+local RS = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+
+local cfg = {
+    sOn = false, sVal = 26, 
+    stOn = false, stVal = 22, reach = 40,
+    spOn = false, spVal = 60, 
+    aimOn = false, aimReach = 60,
+    unw = false, jump = false, gal = false
+}
+
+local G = Instance.new("ScreenGui", game.CoreGui)
+
+-- --- CLEAN & PRO UI DESIGN ---
+local Main = Instance.new("Frame", G)
+Main.Size, Main.Position = UDim2.new(0, 600, 0, 540), UDim2.new(0.3, 0, 0.2, 0)
+Main.BackgroundColor3 = Color3.fromRGB(10, 10, 15)
+Main.Active, Main.Draggable = true, true
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 20)
+local Stroke = Instance.new("UIStroke", Main)
+Stroke.Color, Stroke.Thickness = Color3.fromRGB(140, 60, 255), 2.5
+
+local Title = Instance.new("TextLabel", Main)
+Title.Size, Title.Text = UDim2.new(1, 0, 0, 60), "KOMA HUB | ANTI-DETECTION v40"
+Title.TextColor3, Title.TextSize, Title.Font = Color3.fromRGB(160, 80, 255), 26, "GothamBold"
+Title.BackgroundTransparency = 1
+
+-- SLIDER & TOGGLE BUILDER (Tömörítve a stabilitásért)
+local function AddS(name, pos, min, max, def, cb)
+    local f = Instance.new("Frame", Main) f.Size, f.Position, f.BackgroundTransparency = UDim2.new(0, 250, 0, 50), pos, 1
+    local l = Instance.new("TextLabel", f) l.Size, l.Text, l.TextColor3, l.BackgroundTransparency = UDim2.new(1,0,0,20), name..": "..def, Color3.new(0.9,0.9,0.9), 1
+    local s = Instance.new("Frame", f) s.Size, s.Position, s.BackgroundColor3 = UDim2.new(1,0,0,5), UDim2.new(0,0,0.7,0), Color3.fromRGB(30,30,40)
+    local fill = Instance.new("TextButton", s) fill.Size, fill.BackgroundColor3 = UDim2.new((def-min)/(max-min),0,1,0), Color3.fromRGB(140,60,255) fill.Text = ""
+    fill.MouseButton1Down:Connect(function()
+        local m = LP:GetMouse().Move:Connect(function()
+            local p = math.clamp((LP:GetMouse().X - s.AbsolutePosition.X) / s.AbsoluteSize.X, 0, 1)
+            local v = math.floor(min + (max - min) * p)
+            fill.Size, l.Text = UDim2.new(p,0,1,0), name..": "..v cb(v)
+        end)
+        local r; r = UIS.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 then m:Disconnect() r:Disconnect() end end)
+    end)
+end
+
+local function AddT(txt, pos, key, cb)
+    local b = Instance.new("TextButton", Main) b.Size, b.Position = UDim2.new(0, 250, 0, 40), pos
+    b.BackgroundColor3, b.TextColor3, b.Text, b.Font = Color3.fromRGB(20,20,30), Color3.new(1,1,1), txt.." ["..key.."]", "GothamBold"
+    Instance.new("UICorner", b)
+    local act = false
+    local function t() act = not act cb(act) b.BackgroundColor3 = act and Color3.fromRGB(140, 60, 255) or Color3.fromRGB(20,20,30) end
+    b.MouseButton1Click:Connect(t)
+    UIS.InputBegan:Connect(function(i,p) if not p and i.KeyCode == Enum.KeyCode[key] then t() end end)
+end
+
+-- FUNKCIÓK BEÁLLÍTÁSA
+AddT("Safe Speed", UDim2.new(0.05, 0, 0.15, 0), "V", function(v) cfg.sOn = v end)
+AddS("Speed Power", UDim2.new(0.05, 0, 0.23, 0), 1, 62, 26, function(v) cfg.sVal = v end)
+AddT("Aimbot (Safe)", UDim2.new(0.05, 0, 0.4, 0), "Q", function(v) cfg.aimOn = v end)
+AddS("Aim Range", UDim2.new(0.05, 0, 0.48, 0), 1, 150, 60, function(v) cfg.aimReach = v end)
+AddT("Galaxy Mode", UDim2.new(0.05, 0, 0.65, 0), "M", function(v) cfg.gal = v workspace.Gravity = v and 85 or 196.2 end)
+
+AddT("Auto Steal", UDim2.new(0.53, 0, 0.15, 0), "X", function(v) cfg.stOn = v end)
+AddS("Steal Speed", UDim2.new(0.53, 0, 0.23, 0), 1, 31, 22, function(v) cfg.stVal = v end)
+AddS("Steal Radius", UDim2.new(0.53, 0, 0.35, 0), 1, 80, 40, function(v) cfg.reach = v end)
+AddT("Ghost Spin", UDim2.new(0.53, 0, 0.53, 0), "N", function(v) cfg.spOn = v end)
+AddT("Unwalk Slide", UDim2.new(0.53, 0, 0.65, 0), "U", function(v) cfg.unw = v end)
+AddT("Inf Jump", UDim2.new(0.53, 0, 0.75, 0), "J", function(v) cfg.jump = v end)
+
+-- --- CORE ENGINE (UNDETECTED LOGIC) ---
+RS.Stepped:Connect(function()
+    local c = LP.Character local r = c and c:FindFirstChild("HumanoidRootPart") local h = c and c:FindFirstChild("Humanoid")
+    if r and h then
+        -- 1. Anti-Detection Bypass
+        h:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
+        h:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
+
+        -- 2. SAFE MOVEMENT (Lerp helyett Smooth Velocity)
+        if h.MoveDirection.Magnitude > 0 then
+            local speed = cfg.stOn and cfg.stVal or (cfg.sOn and cfg.sVal or 0)
+            if speed > 0 then
+                local vel = h.MoveDirection * speed
+                r.Velocity = Vector3.new(vel.X, r.Velocity.Y, vel.Z)
+            end
+        end
+
+        -- 3. GHOST SPIN (Nincs fizikai ütközés)
+        if cfg.spOn then
+            h.AutoRotate = false
+            r.CFrame = r.CFrame * CFrame.Angles(0, math.rad(cfg.spVal), 0)
+        else h.AutoRotate = true end
+
+        -- 4. AIMBOT
+        if cfg.aimOn then
+            local target, dist = nil, cfg.aimReach
+            for _, p in pairs(game.Players:GetPlayers()) do
+                if p ~= LP and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                    local d = (r.Position - p.Character.HumanoidRootPart.Position).Magnitude
+                    if d < dist then target = p.Character.HumanoidRootPart dist = d end
+                end
+            end
+            if target then r.CFrame = CFrame.new(r.Position, Vector3.new(target.Position.X, r.Position.Y, target.Position.Z)) end
+        end
+        
+        -- 5. UNWALK FIX
+        if cfg.unw then for _, t in pairs(h:GetPlayingAnimationTracks()) do t:Stop(0) end end
+    end
+end)
+
+-- AUTO STEAL (Lassítva a bypass érdekében)
+task.spawn(function()
+    while task.wait(0.1) do
+        if cfg.stOn and LP.Character then
+            pcall(function()
+                for _, v in pairs(workspace:GetChildren()) do
+                    local cd = v:FindFirstChildOfClass("ClickDetector") or (v:FindFirstChild("Handle") and v.Handle:FindFirstChildOfClass("ClickDetector"))
+                    if cd then
+                        if (LP.Character.HumanoidRootPart.Position - (v:IsA("Model") and v:GetModelCFrame().Position or v.Position)).Magnitude < cfg.reach then
+                            fireclickdetector(cd)
+                        end
+                    end
+                end
+            end)
+        end
+    end
+end)
+
+-- JUMP FIX
+UIS.JumpRequest:Connect(function() if cfg.jump then LP.Character.HumanoidRootPart.Velocity = Vector3.new(0, 42, 0) end end)
